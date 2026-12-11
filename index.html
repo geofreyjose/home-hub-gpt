@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#f6f2eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Home Hub · Panel familiar</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">HOME HUB</p>
+        <h1>Panel familiar</h1>
+      </div>
+      <div class="topbar-actions">
+        <span id="connectionStatus" class="status-pill">Listo</span>
+        <button id="openSettings" class="icon-button" type="button" aria-label="Abrir configuración">☼</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="dashboard-intro" aria-label="Resumen del día">
+        <article class="card clock-card">
+          <p id="greeting" class="eyebrow">BUEN DÍA</p>
+          <div id="clock" class="clock" aria-live="polite">--:--</div>
+          <p id="date" class="date-line">Cargando fecha…</p>
+        </article>
+
+        <article class="card weather-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">CLIMA</p>
+              <h2 id="weatherCity">Santiago</h2>
+            </div>
+            <span id="weatherIcon" class="weather-icon" aria-hidden="true">☼</span>
+          </div>
+          <div class="weather-reading">
+            <strong id="weatherTemperature">--°</strong>
+            <span id="weatherDescription">Consultando…</span>
+          </div>
+          <div class="weather-meta">
+            <span id="weatherFeels">Sensación --°</span>
+            <span id="weatherHumidity">Humedad --%</span>
+          </div>
+          <button id="refreshWeather" class="text-button" type="button">Actualizar clima</button>
+        </article>
+      </section>
+
+      <section class="module-grid" aria-label="Módulos familiares">
+        <article class="card agenda-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">AGENDA</p>
+              <h2>Próximos eventos</h2>
+            </div>
+            <span class="module-mark">01</span>
+          </div>
+          <p id="calendarStatus" class="inline-note">Agenda local · lista para integración segura</p>
+          <form id="eventForm" class="event-form">
+            <label class="sr-only" for="eventTitle">Nombre del evento</label>
+            <input id="eventTitle" type="text" maxlength="80" placeholder="Añadir evento familiar" autocomplete="off">
+            <div class="event-form-row">
+              <label class="sr-only" for="eventDate">Fecha</label>
+              <input id="eventDate" type="date">
+              <label class="sr-only" for="eventTime">Hora</label>
+              <input id="eventTime" type="time">
+              <button class="primary-button" type="submit">Añadir</button>
+            </div>
+          </form>
+          <div id="eventList" class="event-list" aria-live="polite"></div>
+          <p class="integration-note">Para Google Calendar, conecta un backend con OAuth 2.0. Este sitio no almacena tokens ni inventa credenciales.</p>
+        </article>
+
+        <article class="card music-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">MÚSICA</p>
+              <h2>Escucha desde aquí</h2>
+            </div>
+            <span class="module-mark">02</span>
+          </div>
+          <p class="inline-note">Reproductor web sin abrir la app de YouTube.</p>
+          <div class="radio-player">
+            <div class="player-label"><span class="live-dot"></span><span>Radio / audio web</span></div>
+            <audio id="audioPlayer" controls preload="none">
+              Tu navegador no puede reproducir audio HTML5.
+            </audio>
+            <p id="audioStatus" class="player-status">Configura una URL de audio en ☼.</p>
+          </div>
+          <div id="youtubePlayerWrap" class="youtube-wrap is-hidden">
+            <div class="player-label">YouTube · reproductor oficial</div>
+            <div class="youtube-frame-holder">
+              <iframe id="youtubePlayer" title="Reproductor oficial de YouTube" src="about:blank" allowfullscreen></iframe>
+            </div>
+          </div>
+          <p class="integration-note">La búsqueda de YouTube requiere una API key y un servicio autorizado. Aquí solo se carga un video oficial visible mediante su ID.</p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer-note">Home Hub · diseñado para una pantalla mural · configuración local en este dispositivo</footer>
+  </div>
+
+  <div id="settingsPanel" class="settings-panel is-hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-backdrop"></div>
+    <section class="settings-sheet">
+      <div class="settings-header">
+        <div>
+          <p class="eyebrow">CONFIGURACIÓN</p>
+          <h2 id="settingsTitle">Ajustes del panel</h2>
+        </div>
+        <button id="closeSettings" class="icon-button" type="button" aria-label="Cerrar configuración">×</button>
+      </div>
+      <form id="settingsForm">
+        <fieldset>
+          <legend>Clima</legend>
+          <label for="settingsCity">Ciudad visible</label>
+          <input id="settingsCity" type="text" maxlength="50" value="Santiago">
+          <label for="settingsWeatherUrl">URL del proveedor</label>
+          <input id="settingsWeatherUrl" type="url" placeholder="https://api.open-meteo.com/…{lat}…{lon}…">
+          <p class="help-text">Usa <code>{lat}</code> y <code>{lon}</code> como marcadores. Open‑Meteo funciona sin API key. Si tu proveedor exige secreto, usa un proxy seguro.</p>
+          <div class="two-up">
+            <div><label for="settingsLat">Latitud</label><input id="settingsLat" type="text" value="-33.4489"></div>
+            <div><label for="settingsLon">Longitud</label><input id="settingsLon" type="text" value="-70.6693"></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Audio / radio</legend>
+          <label for="settingsAudioUrl">URL directa de audio</label>
+          <input id="settingsAudioUrl" type="url" placeholder="https://…/stream.mp3">
+          <p class="help-text">Debe ser una URL directa compatible con audio HTML5, no una página de YouTube.</p>
+          <label for="settingsYoutubeId">ID de video oficial de YouTube (opcional)</label>
+          <input id="settingsYoutubeId" type="text" maxlength="20" placeholder="Ej.: dQw4w9WgXcQ">
+        </fieldset>
+        <div class="settings-actions">
+          <button id="resetSettings" class="secondary-button" type="button">Restablecer</button>
+          <button class="primary-button" type="submit">Guardar ajustes</button>
+        </div>
+      </form>
+      <p class="settings-disclaimer">Los ajustes se guardan en el almacenamiento local del navegador. No se envían credenciales desde esta página.</p>
+    </section>
+  </div>
+
+  <noscript><div class="noscript-warning">Activa JavaScript para usar el reloj, el clima y los reproductores.</div></noscript>
+  <script src="app.js"></script>
+</body>
+</html>
