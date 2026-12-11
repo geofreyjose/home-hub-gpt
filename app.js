@@ -9,7 +9,9 @@
     lon: '-70.6693',
     weatherUrl: 'https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current_weather=true&timezone=auto',
     audioUrl: '',
-    youtubeId: ''
+    youtubeId: '',
+    youtubeTitle: '',
+    youtubeSearchUrl: ''
   };
   var DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -156,10 +158,95 @@
     if (id) {
       byId('youtubePlayer').src = 'https://www.youtube.com/embed/' + id + '?rel=0&modestbranding=1';
       wrap.className = 'youtube-wrap';
+      text('youtubeNowPlaying', config.youtubeTitle ? 'Seleccionado: ' + config.youtubeTitle : 'Video seleccionado.');
     } else {
       byId('youtubePlayer').src = 'about:blank';
       wrap.className = 'youtube-wrap is-hidden';
+      text('youtubeNowPlaying', '');
     }
+  }
+
+  function openYoutubeSearch() {
+    byId('youtubeSearchPanel').className = 'modal';
+    byId('youtubeSearchQuery').focus();
+  }
+  function closeYoutubeSearch() { byId('youtubeSearchPanel').className = 'modal is-hidden'; }
+  function buildSearchUrl(query) {
+    var endpoint = trim(config.youtubeSearchUrl);
+    if (!endpoint) { return ''; }
+    if (endpoint.indexOf('{q}') !== -1) { return endpoint.replace(/\{q\}/g, encodeURIComponent(query)); }
+    return endpoint + (endpoint.indexOf('?') === -1 ? '?' : '&') + 'q=' + encodeURIComponent(query);
+  }
+  function searchYoutube(event) {
+    var query = trim(byId('youtubeSearchQuery').value);
+    var url = buildSearchUrl(query);
+    var request;
+    if (!query) { text('youtubeSearchStatus', 'Escribe el nombre de una canción, artista o video.'); event.preventDefault(); return; }
+    if (!url) { text('youtubeSearchStatus', 'Configura primero un endpoint seguro de búsqueda en ☼.'); event.preventDefault(); return; }
+    text('youtubeSearchStatus', 'Buscando…');
+    byId('youtubeSearchResults').innerHTML = '';
+    request = new XMLHttpRequest();
+    request.onreadystatechange = function () {
+      if (request.readyState !== 4) { return; }
+      if (request.status >= 200 && request.status < 300) {
+        try { renderSearchResults(JSON.parse(request.responseText)); }
+        catch (ignore) { showSearchError('La respuesta no tiene un formato válido.'); }
+      } else { showSearchError('No se pudo completar la búsqueda.'); }
+    };
+    request.onerror = function () { showSearchError('Sin conexión con el endpoint de búsqueda.'); };
+    try { request.open('GET', url, true); request.send(); }
+    catch (ignore) { showSearchError('URL de búsqueda no válida.'); }
+    event.preventDefault();
+  }
+  function showSearchError(message) {
+    text('youtubeSearchStatus', message);
+    byId('youtubeSearchResults').innerHTML = '<div class="search-empty">Revisa la configuración del endpoint y vuelve a intentar.</div>';
+  }
+  function renderSearchResults(data) {
+    var items = data.items || data.results || [];
+    var container = byId('youtubeSearchResults');
+    var i;
+    var item;
+    var id;
+    var snippet;
+    var result;
+    var image;
+    var copy;
+    var title;
+    var channel;
+    container.innerHTML = '';
+    if (!items.length) { text('youtubeSearchStatus', 'No encontré videos para esa búsqueda.'); container.innerHTML = '<div class="search-empty">Prueba con otro término.</div>'; return; }
+    text('youtubeSearchStatus', items.length + ' resultado(s). Selecciona uno para reproducirlo.');
+    for (i = 0; i < items.length; i += 1) {
+      item = items[i];
+      snippet = item.snippet || item;
+      id = item.id && item.id.videoId ? item.id.videoId : (item.videoId || item.id);
+      title = snippet.title || item.title || 'Video sin título';
+      channel = snippet.channelTitle || item.channelTitle || item.channel || '';
+      if (!id) { continue; }
+      result = document.createElement('button');
+      result.className = 'search-result';
+      result.type = 'button';
+      result.setAttribute('data-video-id', id);
+      result.setAttribute('data-video-title', title);
+      image = document.createElement('img');
+      image.alt = '';
+      image.src = snippet.thumbnails && snippet.thumbnails.medium ? snippet.thumbnails.medium.url : (item.thumbnail || '');
+      copy = document.createElement('span');
+      copy.className = 'search-result-copy';
+      copy.innerHTML = '<span class="search-result-title">' + escapeHtml(title) + '</span><span class="search-result-channel">' + escapeHtml(channel) + '</span>';
+      result.appendChild(image);
+      result.appendChild(copy);
+      result.onclick = selectYoutubeResult;
+      container.appendChild(result);
+    }
+  }
+  function selectYoutubeResult(event) {
+    config.youtubeId = event.currentTarget.getAttribute('data-video-id');
+    config.youtubeTitle = event.currentTarget.getAttribute('data-video-title') || '';
+    saveJson(STORAGE_CONFIG, config);
+    applyYoutube();
+    closeYoutubeSearch();
   }
 
   function openSettings() {
@@ -169,6 +256,7 @@
     byId('settingsLon').value = config.lon;
     byId('settingsAudioUrl').value = config.audioUrl;
     byId('settingsYoutubeId').value = config.youtubeId;
+    byId('settingsYoutubeSearchUrl').value = config.youtubeSearchUrl;
     byId('settingsPanel').className = 'settings-panel';
     byId('settingsCity').focus();
   }
@@ -180,6 +268,7 @@
     config.lon = trim(byId('settingsLon').value) || DEFAULTS.lon;
     config.audioUrl = trim(byId('settingsAudioUrl').value);
     config.youtubeId = trim(byId('settingsYoutubeId').value);
+    config.youtubeSearchUrl = trim(byId('settingsYoutubeSearchUrl').value);
     saveJson(STORAGE_CONFIG, config);
     text('weatherCity', config.city);
     applyAudio();
@@ -190,7 +279,7 @@
   }
   function resetSettings() {
     config = loadConfig();
-    config = { city: DEFAULTS.city, lat: DEFAULTS.lat, lon: DEFAULTS.lon, weatherUrl: DEFAULTS.weatherUrl, audioUrl: '', youtubeId: '' };
+    config = { city: DEFAULTS.city, lat: DEFAULTS.lat, lon: DEFAULTS.lon, weatherUrl: DEFAULTS.weatherUrl, audioUrl: '', youtubeId: '', youtubeTitle: '', youtubeSearchUrl: '' };
     saveJson(STORAGE_CONFIG, config);
     openSettings();
   }
@@ -202,6 +291,11 @@
   byId('resetSettings').onclick = resetSettings;
   byId('eventForm').onsubmit = addEvent;
   byId('refreshWeather').onclick = loadWeather;
+  byId('openYoutubeSearch').onclick = openYoutubeSearch;
+  byId('openYoutubeSearchEmpty').onclick = openYoutubeSearch;
+  byId('closeYoutubeSearch').onclick = closeYoutubeSearch;
+  byId('youtubeSearchPanel').getElementsByClassName('modal-backdrop')[0].onclick = closeYoutubeSearch;
+  byId('youtubeSearchForm').onsubmit = searchYoutube;
   updateClock();
   window.setInterval(updateClock, 1000);
   text('weatherCity', config.city);

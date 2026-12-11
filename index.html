@@ -92,12 +92,14 @@
             <p id="audioStatus" class="player-status">Configura una URL de audio en ☼.</p>
           </div>
           <div id="youtubePlayerWrap" class="youtube-wrap is-hidden">
-            <div class="player-label">YouTube · reproductor oficial</div>
+            <div class="player-label"><span>YouTube · reproductor oficial</span><button id="openYoutubeSearch" class="small-button" type="button">Buscar video</button></div>
             <div class="youtube-frame-holder">
               <iframe id="youtubePlayer" title="Reproductor oficial de YouTube" src="about:blank" allowfullscreen></iframe>
             </div>
+            <p id="youtubeNowPlaying" class="player-status"></p>
           </div>
-          <p class="integration-note">La búsqueda de YouTube requiere una API key y un servicio autorizado. Aquí solo se carga un video oficial visible mediante su ID.</p>
+          <button id="openYoutubeSearchEmpty" class="secondary-button search-button" type="button">Buscar un video en YouTube</button>
+          <p class="integration-note">La búsqueda usa YouTube Data API a través de un endpoint autorizado. El resultado se reproduce aquí con el reproductor oficial visible.</p>
         </article>
       </section>
     </main>
@@ -135,6 +137,9 @@
           <p class="help-text">Debe ser una URL directa compatible con audio HTML5, no una página de YouTube.</p>
           <label for="settingsYoutubeId">ID de video oficial de YouTube (opcional)</label>
           <input id="settingsYoutubeId" type="text" maxlength="20" placeholder="Ej.: dQw4w9WgXcQ">
+          <label for="settingsYoutubeSearchUrl">Endpoint seguro de búsqueda</label>
+          <input id="settingsYoutubeSearchUrl" type="url" placeholder="https://tu-dominio.example/api/youtube-search?q={q}">
+          <p class="help-text">Configura un proxy/backend que use YouTube Data API. No pegues una API key en esta página. El endpoint debe devolver resultados oficiales de YouTube.</p>
         </fieldset>
         <div class="settings-actions">
           <button id="resetSettings" class="secondary-button" type="button">Restablecer</button>
@@ -142,6 +147,27 @@
         </div>
       </form>
       <p class="settings-disclaimer">Los ajustes se guardan en el almacenamiento local del navegador. No se envían credenciales desde esta página.</p>
+    </section>
+  </div>
+
+  <div id="youtubeSearchPanel" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="youtubeSearchTitle">
+    <div class="modal-backdrop"></div>
+    <section class="modal-sheet search-sheet">
+      <div class="settings-header">
+        <div>
+          <p class="eyebrow">MÚSICA</p>
+          <h2 id="youtubeSearchTitle">Buscar un video</h2>
+        </div>
+        <button id="closeYoutubeSearch" class="icon-button" type="button" aria-label="Cerrar búsqueda">×</button>
+      </div>
+      <form id="youtubeSearchForm" class="search-form">
+        <label class="sr-only" for="youtubeSearchQuery">Buscar en YouTube</label>
+        <input id="youtubeSearchQuery" type="search" maxlength="100" placeholder="Artista, canción o video" autocomplete="off">
+        <button class="primary-button" type="submit">Buscar</button>
+      </form>
+      <p id="youtubeSearchStatus" class="search-status">La búsqueda se realiza mediante el endpoint seguro configurado.</p>
+      <div id="youtubeSearchResults" class="search-results" aria-live="polite"></div>
+      <p class="settings-disclaimer">Solo se muestran resultados obtenidos desde YouTube Data API mediante tu endpoint autorizado. No se extraen videos ni audio de forma no oficial.</p>
     </section>
   </div>
 
